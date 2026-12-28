@@ -304,24 +304,95 @@ export function buildDrillSpot(chart: RangeChart, format: GameFormat, forcedHand
   } else if (canonical && chart.hands[canonical]) {
     cards = dealCardsForCanonical(canonical);
   } else {
+    // Smart edge-of-range hand selection:
+    // Avoid trivial deep-trash folds (e.g. 83o vs UTG+1) and focus on mixed hands,
+    // playable hands, and close borderline folds adjacent to the continue range on the 13x13 grid.
+    const posMap = new Map<string, { r: number; c: number }>();
+    const nonFoldCoords: Array<{ r: number; c: number }> = [];
+
+    for (let r = 0; r < 13; r++) {
+      for (let c = 0; c < 13; c++) {
+        const h = getMatrixHand(r, c);
+        posMap.set(h, { r, c });
+        const f = chart.hands[h];
+        if (f) {
+          const foldFreq = f['Fold'] ?? 0;
+          if (foldFreq < 0.99) {
+            nonFoldCoords.push({ r, c });
+          }
+        }
+      }
+    }
+
     const keys = Object.keys(chart.hands);
     const weights = keys.map((h) => {
       const freqs = chart.hands[h];
-      const actCount = Object.keys(freqs).length;
+      const activeFreqs = Object.entries(freqs).filter(([, v]) => v > 0.01);
+      const actCount = activeFreqs.length;
       const combos = getCombos(h);
-      const isPureFold = actCount === 1 && freqs['Fold'] === 1.0;
-      if (actCount > 1) return 2.9 * combos; // prioritize interesting mixed spots
-      if (!isPureFold) return 1.25 * combos;
-      return 0.14 * combos;
+      const isPureFold = actCount === 1 && activeFreqs[0][0] === 'Fold';
+
+      if (actCount > 1) {
+        // Mixed / borderline strategy hands — highest training value
+        return 4.2 * combos;
+      }
+
+      if (!isPureFold) {
+        // Pure non-fold: check if it's on the boundary of a different action or deep nut (like AA)
+        const coord = posMap.get(h);
+        if (coord) {
+          const mainAct = activeFreqs[0]?.[0];
+          let hasDifferentNeighbor = false;
+          for (let dr = -1; dr <= 1; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              if (dr === 0 && dc === 0) continue;
+              const nr = coord.r + dr;
+              const nc = coord.c + dc;
+              if (nr < 0 || nr >= 13 || nc < 0 || nc >= 13) continue;
+              const nh = getMatrixHand(nr, nc);
+              const nf = chart.hands[nh];
+              if (!nf || (nf[mainAct] ?? 0) < 0.99) {
+                hasDifferentNeighbor = true;
+                break;
+              }
+            }
+            if (hasDifferentNeighbor) break;
+          }
+          return (hasDifferentNeighbor ? 2.4 : 0.45) * combos;
+        }
+        return 1.5 * combos;
+      }
+
+      // Pure Fold: only deal if it is right on the border (Chebyshev distance === 1) of a playable hand
+      if (nonFoldCoords.length === 0) return combos;
+      const coord = posMap.get(h);
+      if (!coord) return 0;
+
+      let minDist = 99;
+      for (const nf of nonFoldCoords) {
+        const d = Math.max(Math.abs(coord.r - nf.r), Math.abs(coord.c - nf.c));
+        if (d < minDist) {
+          minDist = d;
+          if (minDist === 1) break;
+        }
+      }
+
+      if (minDist === 1) return 1.6 * combos; // Close fold right outside the range!
+      return 0; // Never deal obvious trash like 83o / 72o far from the continue range
     });
+
     const total = weights.reduce((a, b) => a + b, 0);
-    let r = Math.random() * total;
-    canonical = keys[keys.length - 1];
-    for (let i = 0; i < keys.length; i++) {
-      r -= weights[i];
-      if (r <= 0) {
-        canonical = keys[i];
-        break;
+    if (total <= 0) {
+      canonical = keys[Math.floor(Math.random() * keys.length)];
+    } else {
+      let r = Math.random() * total;
+      canonical = keys[keys.length - 1];
+      for (let i = 0; i < keys.length; i++) {
+        r -= weights[i];
+        if (r <= 0) {
+          canonical = keys[i];
+          break;
+        }
       }
     }
     cards = dealCardsForCanonical(canonical);
