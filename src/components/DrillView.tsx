@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Bookmark,
   BookmarkCheck,
-  ChevronLeft,
   Grid2x2,
   Plus,
   RotateCcw,
@@ -299,7 +298,7 @@ export const DrillView: React.FC<DrillViewProps> = ({
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-4">
+    <div className={`max-w-5xl mx-auto space-y-3 sm:space-y-4 ${grade ? 'pb-24 md:pb-0' : ''}`}>
       {/* Single Clean Control Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         {/* Mode Switcher */}
@@ -498,40 +497,32 @@ export const DrillView: React.FC<DrillViewProps> = ({
             {/* Clean Poker Table with Chips */}
             <PokerTable spot={activeSpot} rngMode={rngMode} />
 
-            {/* Action Buttons */}
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5 justify-center pt-1" dir="ltr">
-              {activeSpot.options.map((opt) => {
-                const bg = ACTION_HEX[opt.color] ?? ACTION_HEX.BLUE;
-                const isChosen = grade?.chosenAction === opt.rawAction;
-                return (
-                  <button
-                    key={opt.rawAction}
-                    type="button"
-                    disabled={Boolean(grade)}
-                    onClick={() => handleAction(opt.rawAction)}
-                    style={{ backgroundColor: bg }}
-                    className={`action-btn px-5 py-2.5 rounded-xl text-white text-sm font-semibold flex items-center justify-center min-w-[132px] ${
-                      grade
-                        ? isChosen
-                          ? 'ring-2 ring-white/90 opacity-100 cursor-not-allowed'
-                          : 'opacity-35 cursor-not-allowed'
-                        : 'cursor-pointer'
-                    }`}
-                  >
-                    <span>{opt.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Post-Action Feedback & Full-Width Next Button (Clean Reference Style) */}
-            {grade && (
-              <div className="space-y-3 pt-1">
-                <div className="rounded-xl bg-[#0a101b] border border-slate-800/90 p-4 space-y-3">
+            {/* Action Buttons (Before Acting) OR Compact Zero-Scroll Feedback (After Acting) */}
+            {!grade ? (
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:gap-2.5 justify-center pt-1" dir="ltr">
+                {activeSpot.options.map((opt) => {
+                  const bg = ACTION_HEX[opt.color] ?? ACTION_HEX.BLUE;
+                  return (
+                    <button
+                      key={opt.rawAction}
+                      type="button"
+                      onClick={() => handleAction(opt.rawAction)}
+                      style={{ backgroundColor: bg }}
+                      className="action-btn px-4 sm:px-5 py-2.5 rounded-xl text-white text-sm font-semibold flex items-center justify-center min-w-[128px] cursor-pointer"
+                    >
+                      <span>{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="space-y-2.5 pt-1">
+                {/* Compact Feedback Strip (1-line summary + frequency bar) */}
+                <div className="rounded-xl bg-[#0a101b] border border-slate-800/90 p-3 sm:p-3.5 space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5 flex-wrap">
+                    <div className="flex items-center gap-2 flex-wrap min-w-0">
                       <span
-                        className={`px-2.5 py-0.5 rounded-md text-xs font-bold border ${
+                        className={`px-2 py-0.5 rounded-md text-xs font-bold border shrink-0 ${
                           grade.status === 'exact'
                             ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
                             : grade.status === 'mixed' || grade.status === 'inaccuracy'
@@ -548,16 +539,29 @@ export const DrillView: React.FC<DrillViewProps> = ({
                               : 'טעות'}
                       </span>
 
-                      <span className="text-sm font-semibold text-slate-100">
-                        עם <span className="ltr text-amber-300">{activeSpot.hand}</span> הפעולה המובילה היא{' '}
-                        <span className="ltr text-white">{grade.bestLabel}</span> ({grade.bestFrequency}%)
+                      <span className="text-xs sm:text-sm font-semibold text-slate-100 truncate">
+                        <span className="ltr text-amber-300">{activeSpot.hand}</span> · בחרת{' '}
+                        <span className="ltr text-slate-200">{grade.chosenLabel}</span> (
+                        <span className="ltr font-mono-num">{grade.chosenFrequency}%</span>) · מובילה:{' '}
+                        <span className="ltr text-white">{grade.bestLabel}</span> (
+                        <span className="ltr font-mono-num">{grade.bestFrequency}%</span>)
                       </span>
                     </div>
+
+                    {/* Desktop Quick Range Toggle */}
+                    <button
+                      type="button"
+                      onClick={() => setShowRangeTable((v) => !v)}
+                      className="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 text-xs font-semibold transition cursor-pointer shrink-0"
+                    >
+                      <Grid2x2 className="w-3.5 h-3.5" />
+                      <span>{showRangeTable ? 'הסתר טבלת טווחים' : 'טבלת טווחים'}</span>
+                    </button>
                   </div>
 
                   {/* Frequency Breakdown Bar */}
                   <div
-                    className="w-full h-2.5 rounded-full overflow-hidden flex bg-black/40 border border-white/10"
+                    className="w-full h-2 rounded-full overflow-hidden flex bg-black/40 border border-white/10"
                     dir="ltr"
                   >
                     {activeSpot.options
@@ -574,49 +578,29 @@ export const DrillView: React.FC<DrillViewProps> = ({
                       ))}
                   </div>
 
-                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
-                    {activeSpot.options
-                      .filter((o) => o.frequency > 0)
-                      .map((o) => (
-                        <span key={o.rawAction} className="inline-flex items-center gap-1.5 text-slate-300">
-                          <span
-                            className="w-2.5 h-2.5 rounded-sm inline-block"
-                            style={{ backgroundColor: ACTION_HEX[o.color] }}
-                          />
-                          <span className="ltr">{o.label}</span>
-                          <strong className="font-mono-num text-white ltr">{o.frequency}%</strong>
-                        </span>
-                      ))}
-                  </div>
-
-                  {/* Clean Toggle Row for טבלת טווחים */}
-                  <button
-                    type="button"
-                    onClick={() => setShowRangeTable((v) => !v)}
-                    className="w-full pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-right hover:opacity-90 transition cursor-pointer"
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-300">
-                        <Grid2x2 className="w-3.5 h-3.5" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-emerald-300">
-                          {showRangeTable ? 'הסתר טבלת טווחים' : 'הצג טבלת טווחים'}
-                        </div>
-                        <div className="text-[11px] text-slate-400">
-                          פירוט כל הידיים ומיקום <span className="ltr">{activeSpot.hand}</span> בטווח
-                        </div>
-                      </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap gap-x-3.5 gap-y-1 text-xs">
+                      {activeSpot.options
+                        .filter((o) => o.frequency > 0)
+                        .map((o) => (
+                          <span key={o.rawAction} className="inline-flex items-center gap-1.5 text-slate-300">
+                            <span
+                              className="w-2 h-2 rounded-sm inline-block"
+                              style={{ backgroundColor: ACTION_HEX[o.color] }}
+                            />
+                            <span className="ltr">{o.label}</span>
+                            <strong className="font-mono-num text-white ltr">{o.frequency}%</strong>
+                          </span>
+                        ))}
                     </div>
-                    <ChevronLeft className="w-4 h-4 text-slate-400" />
-                  </button>
+                  </div>
                 </div>
 
-                {/* Prominent Next Hand Button */}
+                {/* Desktop Inline Next Hand Button (right where actions were — zero scroll!) */}
                 <button
                   type="button"
                   onClick={() => dealNext()}
-                  className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition cursor-pointer inline-flex items-center justify-center shadow-lg shadow-emerald-950/40"
+                  className="hidden md:inline-flex w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition cursor-pointer items-center justify-center shadow-lg shadow-emerald-950/40"
                 >
                   <span>ליד הבאה</span>
                 </button>
@@ -715,6 +699,32 @@ export const DrillView: React.FC<DrillViewProps> = ({
           </div>
         </div>
       </section>
+      {/* Mobile Sticky Bottom Bar (< 768px) — Thumb-friendly Next Hand + Range Table Toggle */}
+      {activeSpot && grade && (
+        <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0b1019]/95 backdrop-blur-md border-t border-slate-800/90 px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_28px_rgba(0,0,0,0.55)]">
+          <div className="max-w-lg mx-auto flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => dealNext()}
+              className="flex-1 py-3 rounded-xl bg-emerald-600 active:bg-emerald-500 text-white text-sm font-bold transition cursor-pointer shadow-lg shadow-emerald-950/40"
+            >
+              ליד הבאה
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowRangeTable((v) => !v)}
+              className={`px-3.5 py-3 rounded-xl border text-xs font-semibold transition cursor-pointer inline-flex items-center gap-1.5 shrink-0 ${
+                showRangeTable
+                  ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-200'
+                  : 'bg-[#121926] border-slate-700 text-slate-200'
+              }`}
+            >
+              <Grid2x2 className="w-4 h-4" />
+              <span>{showRangeTable ? 'הסתר' : 'טווחים'}</span>
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -69,12 +69,12 @@ function HoleCard({ card }: { card: Card }) {
   return (
     <div
       style={{ background: st.bg, borderColor: st.border }}
-      className="w-14 h-[78px] sm:w-16 sm:h-[88px] rounded-xl border-2 shadow-xl flex flex-col items-center justify-center gap-0.5 select-none text-white"
+      className="w-12 h-[66px] sm:w-16 sm:h-[88px] rounded-xl border-2 shadow-xl flex flex-col items-center justify-center gap-0.5 select-none text-white"
     >
-      <div className="text-2xl sm:text-[28px] font-bold leading-none tracking-tight drop-shadow">
+      <div className="text-xl sm:text-[28px] font-bold leading-none tracking-tight drop-shadow">
         {card.rank}
       </div>
-      <div className="text-2xl sm:text-[26px] leading-none drop-shadow">{card.suit}</div>
+      <div className="text-xl sm:text-[26px] leading-none drop-shadow">{card.suit}</div>
     </div>
   );
 }
@@ -250,9 +250,9 @@ export const PokerTable: React.FC<PokerTableProps> = ({ spot, rngMode }) => {
   const rightSeats = isSix ? [seats[5]] : [seats[6], seats[7]];
 
   return (
-    <div className="relative w-full py-2 px-1" dir="ltr">
-      <div className="table-rail rounded-[128px] p-3.5 sm:p-4 max-w-2xl mx-auto">
-        <div className="felt-surface rounded-[112px] relative min-h-[296px] sm:min-h-[328px] flex flex-col justify-between p-4 sm:p-5">
+    <div className="relative w-full py-1 sm:py-2 px-0.5 sm:px-1" dir="ltr">
+      <div className="table-rail rounded-[84px] sm:rounded-[128px] p-2.5 sm:p-4 max-w-2xl mx-auto">
+        <div className="felt-surface rounded-[74px] sm:rounded-[112px] relative min-h-[232px] sm:min-h-[310px] flex flex-col justify-between p-3 sm:p-5">
           {/* Top Seats */}
           <div className="grid grid-cols-3 gap-2 items-start">
             {topSeats.map((s) => (
