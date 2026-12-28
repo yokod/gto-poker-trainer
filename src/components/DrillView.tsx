@@ -510,7 +510,7 @@ export const DrillView: React.FC<DrillViewProps> = ({
                     disabled={Boolean(grade)}
                     onClick={() => handleAction(opt.rawAction)}
                     style={{ backgroundColor: bg }}
-                    className={`action-btn px-5 py-2.5 rounded-xl text-white text-sm font-semibold flex items-center justify-between gap-3 min-w-[136px] ${
+                    className={`action-btn px-5 py-2.5 rounded-xl text-white text-sm font-semibold flex items-center justify-center min-w-[132px] ${
                       grade
                         ? isChosen
                           ? 'ring-2 ring-white/90 opacity-100 cursor-not-allowed'
@@ -519,7 +519,6 @@ export const DrillView: React.FC<DrillViewProps> = ({
                     }`}
                   >
                     <span>{opt.label}</span>
-                    <span className="kbd-key">{opt.key}</span>
                   </button>
                 );
               })}
@@ -617,12 +616,9 @@ export const DrillView: React.FC<DrillViewProps> = ({
                 <button
                   type="button"
                   onClick={() => dealNext()}
-                  className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition cursor-pointer inline-flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/40"
+                  className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold transition cursor-pointer inline-flex items-center justify-center shadow-lg shadow-emerald-950/40"
                 >
                   <span>ליד הבאה</span>
-                  <span className="px-1.5 py-0.5 rounded bg-black/25 text-xs font-mono-num ltr">
-                    Space
-                  </span>
                 </button>
               </div>
             )}
