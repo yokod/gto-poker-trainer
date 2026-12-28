@@ -33,6 +33,45 @@ export function getCombos(hand: string): number {
   return hand.endsWith('s') ? 4 : 12;
 }
 
+export function sanitizeChart(chart: RangeChart): RangeChart {
+  const allinAct = chart.actions.find((a) => a.toLowerCase().startsWith('allin'));
+  if (!allinAct) return chart;
+
+  const duplicateRaises = chart.actions.filter((a) => {
+    if (!a.startsWith('Raise ')) return false;
+    const size = parseFloat(a.replace('Raise ', '').replace(/bb/i, '').trim());
+    return !Number.isNaN(size) && size >= chart.stack_bb;
+  });
+
+  if (duplicateRaises.length === 0) return chart;
+
+  const actions = chart.actions.filter((a) => !duplicateRaises.includes(a));
+  const action_colors = { ...chart.action_colors };
+  const header_pcts = { ...chart.header_pcts };
+  const hands: Record<string, Record<string, number>> = {};
+
+  for (const dup of duplicateRaises) {
+    delete action_colors[dup];
+    const hp = header_pcts[dup] ?? 0;
+    delete header_pcts[dup];
+    header_pcts[allinAct] = Math.round(((header_pcts[allinAct] ?? 0) + hp) * 100) / 100;
+  }
+
+  for (const [hand, freqs] of Object.entries(chart.hands)) {
+    const nextFreqs = { ...freqs };
+    for (const dup of duplicateRaises) {
+      if (dup in nextFreqs) {
+        const val = nextFreqs[dup];
+        delete nextFreqs[dup];
+        nextFreqs[allinAct] = Math.min(1, Math.round(((nextFreqs[allinAct] ?? 0) + val) * 10000) / 10000);
+      }
+    }
+    hands[hand] = nextFreqs;
+  }
+
+  return { ...chart, actions, action_colors, header_pcts, hands };
+}
+
 export function isRejamChart(chart: RangeChart): boolean {
   const hasAllin = chart.actions.some((a) => a.toLowerCase().includes('allin'));
   return hasAllin && chart.stack_bb <= 30;

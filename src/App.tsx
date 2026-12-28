@@ -5,6 +5,7 @@ import { HomeView } from './components/HomeView';
 import { LeaksView } from './components/LeaksView';
 import { ResultsView } from './components/ResultsView';
 import { CASH_SPOTS } from './data/cashSpots';
+import { sanitizeChart } from './engine/spotEngine';
 import {
   computeLeakRankings,
   loadAttempts,
@@ -76,7 +77,7 @@ export default function App() {
       })
       .then((data: RangeChart[]) => {
         if (!active) return;
-        const normalized = data.map((c) => ({ ...c, format: 'tournament' as const }));
+        const normalized = data.map((c) => sanitizeChart({ ...c, format: 'tournament' as const }));
         setTournamentCharts(normalized);
         setLoading(false);
       })
