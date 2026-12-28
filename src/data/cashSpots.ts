@@ -1,0 +1,301 @@
+import type { ActionColorKey, RangeChart } from '../types/poker';
+
+const RANKS = ['A', 'K', 'Q', 'J', 'T', '9', '8', '7', '6', '5', '4', '3', '2'];
+
+function buildMatrix(
+  defaultAction: string,
+  overrides: Record<string, Record<string, number>>
+): Record<string, Record<string, number>> {
+  const hands: Record<string, Record<string, number>> = {};
+  for (let r = 0; r < 13; r++) {
+    for (let c = 0; c < 13; c++) {
+      const h =
+        r === c ? RANKS[r] + RANKS[c] : r < c ? RANKS[r] + RANKS[c] + 's' : RANKS[c] + RANKS[r] + 'o';
+      hands[h] = overrides[h] ?? { [defaultAction]: 1.0 };
+    }
+  }
+  return hands;
+}
+
+function makeCashSpot(params: {
+  id: string;
+  stack_bb: number;
+  scenario: RangeChart['scenario'];
+  hero_pos: string;
+  villain_pos: string | null;
+  title: string;
+  leakKey: string;
+  leakTitle: string;
+  actionLine: string;
+  potBb: number;
+  continueRangePct: number;
+  actions: string[];
+  action_colors: Record<string, ActionColorKey>;
+  header_pcts: Record<string, number>;
+  overrides: Record<string, Record<string, number>>;
+}): RangeChart {
+  return {
+    id: params.id,
+    format: 'cash',
+    stack_bb: params.stack_bb,
+    scenario: params.scenario,
+    hero_pos: params.hero_pos,
+    villain_pos: params.villain_pos,
+    title: params.title,
+    leakKey: params.leakKey,
+    leakTitle: params.leakTitle,
+    actionLine: params.actionLine,
+    potBb: params.potBb,
+    continueRangePct: params.continueRangePct,
+    actions: params.actions,
+    action_colors: params.action_colors,
+    header_pcts: params.header_pcts,
+    hands: buildMatrix('Fold', params.overrides),
+  };
+}
+
+/**
+ * Curated 100bb 6-Max Cash Game preflop spots across core leakKey categories
+ * so Cash mode works out-of-the-box alongside the 507 real MTT Tournament charts.
+ */
+export const CASH_SPOTS: RangeChart[] = [
+  makeCashSpot({
+    id: 'cash_100bb_rfi_utg',
+    stack_bb: 100,
+    scenario: 'RFI',
+    hero_pos: 'UTG',
+    villain_pos: null,
+    title: 'UTG RFI (6-Max)',
+    leakKey: 'rfi:UTG',
+    leakTitle: 'פתיחה ראשונה מ-UTG (קאש)',
+    actionLine: 'כולם קיפלו · תורך לפתוח מ-UTG',
+    potBb: 1.5,
+    continueRangePct: 17.8,
+    actions: ['Raise 2.5bb', 'Fold'],
+    action_colors: { 'Raise 2.5bb': 'RED', Fold: 'BLUE' },
+    header_pcts: { 'Raise 2.5bb': 17.8, Fold: 82.2 },
+    overrides: {
+      AA: { 'Raise 2.5bb': 1 }, KK: { 'Raise 2.5bb': 1 }, QQ: { 'Raise 2.5bb': 1 },
+      JJ: { 'Raise 2.5bb': 1 }, TT: { 'Raise 2.5bb': 1 }, '99': { 'Raise 2.5bb': 1 },
+      '88': { 'Raise 2.5bb': 1 }, '77': { 'Raise 2.5bb': 1 }, '66': { 'Raise 2.5bb': 0.85, Fold: 0.15 },
+      '55': { 'Raise 2.5bb': 0.55, Fold: 0.45 }, '44': { 'Raise 2.5bb': 0.25, Fold: 0.75 },
+      AKs: { 'Raise 2.5bb': 1 }, AQs: { 'Raise 2.5bb': 1 }, AJs: { 'Raise 2.5bb': 1 },
+      ATs: { 'Raise 2.5bb': 1 }, A9s: { 'Raise 2.5bb': 0.7, Fold: 0.3 }, A8s: { 'Raise 2.5bb': 0.35, Fold: 0.65 },
+      A5s: { 'Raise 2.5bb': 0.85, Fold: 0.15 }, A4s: { 'Raise 2.5bb': 0.65, Fold: 0.35 },
+      A3s: { 'Raise 2.5bb': 0.35, Fold: 0.65 },
+      KQs: { 'Raise 2.5bb': 1 }, KJs: { 'Raise 2.5bb': 1 }, KTs: { 'Raise 2.5bb': 1 },
+      K9s: { 'Raise 2.5bb': 0.5, Fold: 0.5 },
+      QJs: { 'Raise 2.5bb': 1 }, QTs: { 'Raise 2.5bb': 1 }, Q9s: { 'Raise 2.5bb': 0.35, Fold: 0.65 },
+      JTs: { 'Raise 2.5bb': 1 }, J9s: { 'Raise 2.5bb': 0.4, Fold: 0.6 },
+      T9s: { 'Raise 2.5bb': 0.85, Fold: 0.15 }, '98s': { 'Raise 2.5bb': 0.55, Fold: 0.45 },
+      '87s': { 'Raise 2.5bb': 0.45, Fold: 0.55 }, '76s': { 'Raise 2.5bb': 0.4, Fold: 0.6 },
+      '65s': { 'Raise 2.5bb': 0.35, Fold: 0.65 },
+      AKo: { 'Raise 2.5bb': 1 }, AQo: { 'Raise 2.5bb': 1 }, AJo: { 'Raise 2.5bb': 0.8, Fold: 0.2 },
+      ATo: { 'Raise 2.5bb': 0.25, Fold: 0.75 }, KQo: { 'Raise 2.5bb': 0.9, Fold: 0.1 },
+    },
+  }),
+  makeCashSpot({
+    id: 'cash_100bb_rfi_co',
+    stack_bb: 100,
+    scenario: 'RFI',
+    hero_pos: 'CO',
+    villain_pos: null,
+    title: 'CO RFI (6-Max)',
+    leakKey: 'rfi:CO',
+    leakTitle: 'פתיחה ראשונה מ-CO (קאש)',
+    actionLine: 'UTG ו-HJ קיפלו · תורך לפתוח מ-CO',
+    potBb: 1.5,
+    continueRangePct: 28.4,
+    actions: ['Raise 2.5bb', 'Fold'],
+    action_colors: { 'Raise 2.5bb': 'RED', Fold: 'BLUE' },
+    header_pcts: { 'Raise 2.5bb': 28.4, Fold: 71.6 },
+    overrides: {
+      AA: { 'Raise 2.5bb': 1 }, KK: { 'Raise 2.5bb': 1 }, QQ: { 'Raise 2.5bb': 1 },
+      JJ: { 'Raise 2.5bb': 1 }, TT: { 'Raise 2.5bb': 1 }, '99': { 'Raise 2.5bb': 1 },
+      '88': { 'Raise 2.5bb': 1 }, '77': { 'Raise 2.5bb': 1 }, '66': { 'Raise 2.5bb': 1 },
+      '55': { 'Raise 2.5bb': 1 }, '44': { 'Raise 2.5bb': 0.85, Fold: 0.15 }, '33': { 'Raise 2.5bb': 0.55, Fold: 0.45 },
+      '22': { 'Raise 2.5bb': 0.4, Fold: 0.6 },
+      AKs: { 'Raise 2.5bb': 1 }, AQs: { 'Raise 2.5bb': 1 }, AJs: { 'Raise 2.5bb': 1 },
+      ATs: { 'Raise 2.5bb': 1 }, A9s: { 'Raise 2.5bb': 1 }, A8s: { 'Raise 2.5bb': 1 },
+      A7s: { 'Raise 2.5bb': 1 }, A6s: { 'Raise 2.5bb': 1 }, A5s: { 'Raise 2.5bb': 1 },
+      A4s: { 'Raise 2.5bb': 1 }, A3s: { 'Raise 2.5bb': 0.85, Fold: 0.15 }, A2s: { 'Raise 2.5bb': 0.75, Fold: 0.25 },
+      KQs: { 'Raise 2.5bb': 1 }, KJs: { 'Raise 2.5bb': 1 }, KTs: { 'Raise 2.5bb': 1 },
+      K9s: { 'Raise 2.5bb': 1 }, K8s: { 'Raise 2.5bb': 0.8, Fold: 0.2 }, K7s: { 'Raise 2.5bb': 0.65, Fold: 0.35 },
+      K6s: { 'Raise 2.5bb': 0.55, Fold: 0.45 }, K5s: { 'Raise 2.5bb': 0.45, Fold: 0.55 },
+      QJs: { 'Raise 2.5bb': 1 }, QTs: { 'Raise 2.5bb': 1 }, Q9s: { 'Raise 2.5bb': 1 }, Q8s: { 'Raise 2.5bb': 0.55, Fold: 0.45 },
+      JTs: { 'Raise 2.5bb': 1 }, J9s: { 'Raise 2.5bb': 1 }, J8s: { 'Raise 2.5bb': 0.45, Fold: 0.55 },
+      T9s: { 'Raise 2.5bb': 1 }, T8s: { 'Raise 2.5bb': 0.85, Fold: 0.15 },
+      '98s': { 'Raise 2.5bb': 1 }, '97s': { 'Raise 2.5bb': 0.4, Fold: 0.6 },
+      '87s': { 'Raise 2.5bb': 0.9, Fold: 0.1 }, '76s': { 'Raise 2.5bb': 0.8, Fold: 0.2 },
+      '65s': { 'Raise 2.5bb': 0.75, Fold: 0.25 }, '54s': { 'Raise 2.5bb': 0.55, Fold: 0.45 },
+      AKo: { 'Raise 2.5bb': 1 }, AQo: { 'Raise 2.5bb': 1 }, AJo: { 'Raise 2.5bb': 1 },
+      ATo: { 'Raise 2.5bb': 1 }, A9o: { 'Raise 2.5bb': 0.4, Fold: 0.6 },
+      KQo: { 'Raise 2.5bb': 1 }, KJo: { 'Raise 2.5bb': 1 }, KTo: { 'Raise 2.5bb': 0.65, Fold: 0.35 },
+      QJo: { 'Raise 2.5bb': 0.85, Fold: 0.15 }, QTo: { 'Raise 2.5bb': 0.35, Fold: 0.65 },
+      JTo: { 'Raise 2.5bb': 0.45, Fold: 0.55 },
+    },
+  }),
+  makeCashSpot({
+    id: 'cash_100bb_vs_rfi_btn_vs_co',
+    stack_bb: 100,
+    scenario: 'VS_RFI',
+    hero_pos: 'BTN',
+    villain_pos: 'CO',
+    title: 'BTN vs CO RFI (6-Max)',
+    leakKey: 'vsRfi:BTN',
+    leakTitle: 'תגובה לפתיחה מ-CO בעמדת BTN',
+    actionLine: 'CO Raise 2.5bb · תורך ב-BTN',
+    potBb: 4.0,
+    continueRangePct: 21.5,
+    actions: ['Raise 7.5bb', 'Call', 'Fold'],
+    action_colors: { 'Raise 7.5bb': 'RED', Call: 'GREEN', Fold: 'BLUE' },
+    header_pcts: { 'Raise 7.5bb': 11.4, Call: 10.1, Fold: 78.5 },
+    overrides: {
+      AA: { 'Raise 7.5bb': 1 }, KK: { 'Raise 7.5bb': 1 }, QQ: { 'Raise 7.5bb': 1 },
+      JJ: { 'Raise 7.5bb': 0.75, Call: 0.25 }, TT: { 'Raise 7.5bb': 0.4, Call: 0.6 },
+      '99': { 'Raise 7.5bb': 0.2, Call: 0.8 }, '88': { Call: 1 }, '77': { Call: 0.85, Fold: 0.15 },
+      '66': { Call: 0.65, Fold: 0.35 }, '55': { Call: 0.45, Fold: 0.55 },
+      AKs: { 'Raise 7.5bb': 1 }, AQs: { 'Raise 7.5bb': 0.85, Call: 0.15 }, AJs: { 'Raise 7.5bb': 0.65, Call: 0.35 },
+      ATs: { 'Raise 7.5bb': 0.45, Call: 0.55 }, A9s: { 'Raise 7.5bb': 0.3, Call: 0.55, Fold: 0.15 },
+      A5s: { 'Raise 7.5bb': 0.85, Call: 0.15 }, A4s: { 'Raise 7.5bb': 0.75, Fold: 0.25 },
+      A3s: { 'Raise 7.5bb': 0.45, Fold: 0.55 }, A2s: { 'Raise 7.5bb': 0.3, Fold: 0.7 },
+      KQs: { 'Raise 7.5bb': 0.65, Call: 0.35 }, KJs: { 'Raise 7.5bb': 0.45, Call: 0.55 },
+      KTs: { 'Raise 7.5bb': 0.35, Call: 0.65 }, K9s: { 'Raise 7.5bb': 0.4, Fold: 0.6 },
+      QJs: { 'Raise 7.5bb': 0.4, Call: 0.6 }, QTs: { 'Raise 7.5bb': 0.3, Call: 0.7 },
+      JTs: { 'Raise 7.5bb': 0.35, Call: 0.65 }, T9s: { 'Raise 7.5bb': 0.3, Call: 0.7 },
+      '98s': { 'Raise 7.5bb': 0.25, Call: 0.65, Fold: 0.1 }, '87s': { 'Raise 7.5bb': 0.3, Call: 0.5, Fold: 0.2 },
+      '76s': { 'Raise 7.5bb': 0.35, Call: 0.45, Fold: 0.2 }, '65s': { 'Raise 7.5bb': 0.4, Fold: 0.6 },
+      AKo: { 'Raise 7.5bb': 1 }, AQo: { 'Raise 7.5bb': 0.75, Call: 0.25 }, AJo: { 'Raise 7.5bb': 0.5, Call: 0.35, Fold: 0.15 },
+      KQo: { 'Raise 7.5bb': 0.55, Call: 0.45 }, KJo: { 'Raise 7.5bb': 0.35, Fold: 0.65 },
+    },
+  }),
+  makeCashSpot({
+    id: 'cash_100bb_vs_rfi_bb_vs_btn',
+    stack_bb: 100,
+    scenario: 'VS_RFI',
+    hero_pos: 'BB',
+    villain_pos: 'BTN',
+    title: 'BB Defense vs BTN RFI',
+    leakKey: 'vsRfi:BB',
+    leakTitle: 'הגנת BB מול פתיחת BTN',
+    actionLine: 'BTN Raise 2.5bb · SB Fold · תורך ב-BB',
+    potBb: 4.0,
+    continueRangePct: 48.2,
+    actions: ['Raise 11bb', 'Call', 'Fold'],
+    action_colors: { 'Raise 11bb': 'RED', Call: 'GREEN', Fold: 'BLUE' },
+    header_pcts: { 'Raise 11bb': 12.6, Call: 35.6, Fold: 51.8 },
+    overrides: {
+      AA: { 'Raise 11bb': 1 }, KK: { 'Raise 11bb': 1 }, QQ: { 'Raise 11bb': 1 },
+      JJ: { 'Raise 11bb': 0.85, Call: 0.15 }, TT: { 'Raise 11bb': 0.65, Call: 0.35 },
+      '99': { 'Raise 11bb': 0.3, Call: 0.7 }, '88': { Call: 1 }, '77': { Call: 1 },
+      '66': { Call: 1 }, '55': { Call: 1 }, '44': { Call: 1 }, '33': { Call: 0.85, Fold: 0.15 }, '22': { Call: 0.75, Fold: 0.25 },
+      AKs: { 'Raise 11bb': 1 }, AQs: { 'Raise 11bb': 0.9, Call: 0.1 }, AJs: { 'Raise 11bb': 0.75, Call: 0.25 },
+      ATs: { 'Raise 11bb': 0.5, Call: 0.5 }, A9s: { 'Raise 11bb': 0.3, Call: 0.7 },
+      A8s: { Call: 1 }, A7s: { Call: 1 }, A6s: { 'Raise 11bb': 0.35, Call: 0.65 },
+      A5s: { 'Raise 11bb': 0.75, Call: 0.25 }, A4s: { 'Raise 11bb': 0.6, Call: 0.4 },
+      A3s: { 'Raise 11bb': 0.35, Call: 0.65 }, A2s: { Call: 1 },
+      KQs: { 'Raise 11bb': 0.8, Call: 0.2 }, KJs: { 'Raise 11bb': 0.55, Call: 0.45 },
+      KTs: { 'Raise 11bb': 0.3, Call: 0.7 }, K9s: { Call: 1 }, K8s: { Call: 1 },
+      K7s: { 'Raise 11bb': 0.25, Call: 0.75 }, K6s: { 'Raise 11bb': 0.3, Call: 0.7 },
+      K5s: { 'Raise 11bb': 0.35, Call: 0.65 }, K4s: { Call: 0.8, Fold: 0.2 },
+      QJs: { 'Raise 11bb': 0.45, Call: 0.55 }, QTs: { Call: 1 }, Q9s: { Call: 1 },
+      Q8s: { Call: 1 }, Q7s: { Call: 0.75, Fold: 0.25 }, Q6s: { 'Raise 11bb': 0.25, Call: 0.55, Fold: 0.2 },
+      JTs: { 'Raise 11bb': 0.35, Call: 0.65 }, J9s: { Call: 1 }, J8s: { Call: 1 }, J7s: { Call: 0.7, Fold: 0.3 },
+      T9s: { Call: 1 }, T8s: { Call: 1 }, T7s: { 'Raise 11bb': 0.2, Call: 0.65, Fold: 0.15 },
+      '98s': { Call: 1 }, '97s': { Call: 0.85, Fold: 0.15 }, '87s': { 'Raise 11bb': 0.25, Call: 0.75 },
+      '76s': { 'Raise 11bb': 0.3, Call: 0.7 }, '65s': { 'Raise 11bb': 0.35, Call: 0.65 },
+      '54s': { 'Raise 11bb': 0.3, Call: 0.7 }, '84s': { Call: 0.5, 'Raise 11bb': 0.2, Fold: 0.3 },
+      AKo: { 'Raise 11bb': 1 }, AQo: { 'Raise 11bb': 0.85, Call: 0.15 }, AJo: { 'Raise 11bb': 0.45, Call: 0.55 },
+      ATo: { 'Raise 11bb': 0.25, Call: 0.75 }, A9o: { Call: 0.85, Fold: 0.15 }, A8o: { Call: 0.7, Fold: 0.3 },
+      KQo: { 'Raise 11bb': 0.55, Call: 0.45 }, KJo: { 'Raise 11bb': 0.25, Call: 0.75 }, KTo: { Call: 1 },
+      K9o: { Call: 0.65, Fold: 0.35 }, QJo: { Call: 1 }, QTo: { Call: 0.9, Fold: 0.1 }, JTo: { Call: 0.9, Fold: 0.1 },
+    },
+  }),
+  makeCashSpot({
+    id: 'cash_100bb_vs_3bet_co_vs_btn',
+    stack_bb: 100,
+    scenario: 'VS_3BET',
+    hero_pos: 'CO',
+    villain_pos: 'BTN',
+    title: 'CO vs BTN 3-Bet (100bb)',
+    leakKey: 'vs3bet:CO',
+    leakTitle: 'הגנה מ-CO מול 3-Bet של BTN',
+    actionLine: 'Hero Open 2.5bb · BTN 3-Bet 7.5bb',
+    potBb: 11.5,
+    continueRangePct: 44.0,
+    actions: ['Raise 21bb', 'Call', 'Fold'],
+    action_colors: { 'Raise 21bb': 'RED', Call: 'GREEN', Fold: 'BLUE' },
+    header_pcts: { 'Raise 21bb': 13.5, Call: 30.5, Fold: 56.0 },
+    overrides: {
+      AA: { 'Raise 21bb': 0.85, Call: 0.15 }, KK: { 'Raise 21bb': 1 }, QQ: { 'Raise 21bb': 0.75, Call: 0.25 },
+      JJ: { 'Raise 21bb': 0.35, Call: 0.65 }, TT: { Call: 1 }, '99': { Call: 1 },
+      '88': { Call: 0.85, Fold: 0.15 }, '77': { Call: 0.65, Fold: 0.35 }, '66': { Call: 0.4, Fold: 0.6 },
+      AKs: { 'Raise 21bb': 0.8, Call: 0.2 }, AQs: { 'Raise 21bb': 0.4, Call: 0.6 }, AJs: { Call: 1 },
+      ATs: { 'Raise 21bb': 0.25, Call: 0.75 }, A9s: { Call: 0.55, Fold: 0.45 },
+      A5s: { 'Raise 21bb': 0.7, Call: 0.3 }, A4s: { 'Raise 21bb': 0.55, Fold: 0.45 },
+      KQs: { 'Raise 21bb': 0.3, Call: 0.7 }, KJs: { Call: 0.85, Fold: 0.15 }, KTs: { 'Raise 21bb': 0.3, Call: 0.5, Fold: 0.2 },
+      QJs: { Call: 0.9, Fold: 0.1 }, QTs: { Call: 0.6, Fold: 0.4 }, JTs: { Call: 0.9, Fold: 0.1 },
+      T9s: { Call: 0.75, Fold: 0.25 }, '98s': { Call: 0.5, Fold: 0.5 }, '87s': { Call: 0.4, Fold: 0.6 },
+      AKo: { 'Raise 21bb': 0.85, Call: 0.15 }, AQo: { 'Raise 21bb': 0.45, Call: 0.35, Fold: 0.2 },
+      AJo: { 'Raise 21bb': 0.35, Fold: 0.65 }, KQo: { 'Raise 21bb': 0.45, Fold: 0.55 },
+    },
+  }),
+  makeCashSpot({
+    id: 'cash_100bb_vs_iso_sb',
+    stack_bb: 100,
+    scenario: 'VS_ISO',
+    hero_pos: 'SB',
+    villain_pos: 'BB',
+    title: 'SB Limp vs BB Iso',
+    leakKey: 'vsIso:SB',
+    leakTitle: 'SB Limp מול Iso-Raise של BB',
+    actionLine: 'Hero Limp SB · BB Iso-Raise 3.5bb',
+    potBb: 4.5,
+    continueRangePct: 38.0,
+    actions: ['Raise 11bb', 'Call', 'Fold'],
+    action_colors: { 'Raise 11bb': 'RED', Call: 'GREEN', Fold: 'BLUE' },
+    header_pcts: { 'Raise 11bb': 10.5, Call: 27.5, Fold: 62.0 },
+    overrides: {
+      AA: { 'Raise 11bb': 1 }, KK: { 'Raise 11bb': 0.85, Call: 0.15 }, QQ: { 'Raise 11bb': 0.65, Call: 0.35 },
+      JJ: { 'Raise 11bb': 0.4, Call: 0.6 }, TT: { Call: 1 }, '99': { Call: 1 }, '88': { Call: 1 },
+      '77': { Call: 1 }, '66': { Call: 0.9, Fold: 0.1 }, '55': { Call: 0.8, Fold: 0.2 },
+      AKs: { 'Raise 11bb': 0.8, Call: 0.2 }, AQs: { 'Raise 11bb': 0.5, Call: 0.5 },
+      AJs: { Call: 1 }, ATs: { Call: 1 }, A9s: { Call: 1 }, A8s: { Call: 0.85, Fold: 0.15 },
+      A5s: { 'Raise 11bb': 0.6, Call: 0.4 }, A4s: { 'Raise 11bb': 0.5, Call: 0.5 },
+      KQs: { 'Raise 11bb': 0.45, Call: 0.55 }, KJs: { Call: 1 }, KTs: { Call: 1 }, K9s: { Call: 0.85, Fold: 0.15 },
+      QJs: { Call: 1 }, QTs: { Call: 1 }, Q9s: { Call: 0.8, Fold: 0.2 },
+      JTs: { Call: 1 }, J9s: { Call: 0.9, Fold: 0.1 }, T9s: { Call: 1 }, T8s: { Call: 0.85, Fold: 0.15 },
+      '98s': { Call: 1 }, '87s': { Call: 1 }, '76s': { Call: 0.9, Fold: 0.1 }, '65s': { 'Raise 11bb': 0.35, Call: 0.65 },
+      '84s': { 'Raise 11bb': 0.5, Call: 0.5 },
+      AKo: { 'Raise 11bb': 0.75, Call: 0.25 }, AQo: { 'Raise 11bb': 0.45, Call: 0.55 },
+      AJo: { Call: 1 }, ATo: { Call: 0.9, Fold: 0.1 }, KQo: { 'Raise 11bb': 0.35, Call: 0.65 },
+      KJo: { Call: 0.85, Fold: 0.15 }, QJo: { Call: 0.8, Fold: 0.2 },
+    },
+  }),
+  makeCashSpot({
+    id: 'cash_100bb_vs_4bet_btn_vs_co',
+    stack_bb: 100,
+    scenario: 'VS_4BET',
+    hero_pos: 'BTN',
+    villain_pos: 'CO',
+    title: 'BTN vs CO 4-Bet (100bb)',
+    leakKey: 'vs4bet:BTN',
+    leakTitle: 'תגובה מ-BTN מול 4-Bet של CO',
+    actionLine: 'CO Open 2.5bb · Hero 3-Bet 7.5bb · CO 4-Bet 21bb',
+    potBb: 30.0,
+    continueRangePct: 45.5,
+    actions: ['Allin 100bb', 'Call', 'Fold'],
+    action_colors: { 'Allin 100bb': 'MAROON', Call: 'GREEN', Fold: 'BLUE' },
+    header_pcts: { 'Allin 100bb': 16.5, Call: 29.0, Fold: 54.5 },
+    overrides: {
+      AA: { 'Allin 100bb': 0.65, Call: 0.35 }, KK: { 'Allin 100bb': 0.85, Call: 0.15 },
+      QQ: { 'Allin 100bb': 0.55, Call: 0.45 }, JJ: { 'Allin 100bb': 0.2, Call: 0.8 },
+      TT: { Call: 0.9, Fold: 0.1 }, '99': { Call: 0.55, Fold: 0.45 },
+      AKs: { 'Allin 100bb': 0.75, Call: 0.25 }, AQs: { Call: 1 }, AJs: { Call: 0.65, Fold: 0.35 },
+      A5s: { 'Allin 100bb': 0.65, Call: 0.35 }, A4s: { 'Allin 100bb': 0.4, Fold: 0.6 },
+      KQs: { Call: 0.85, Fold: 0.15 }, KJs: { Call: 0.45, Fold: 0.55 },
+      QJs: { Call: 0.55, Fold: 0.45 }, JTs: { Call: 0.45, Fold: 0.55 },
+      AKo: { 'Allin 100bb': 0.85, Call: 0.15 }, AQo: { 'Allin 100bb': 0.25, Call: 0.45, Fold: 0.3 },
+    },
+  }),
+];

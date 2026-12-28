@@ -1,0 +1,10 @@
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# Exclude large source PDF (54MB) and duplicate data copy
+The_Ultimate_Tournament_Preflop_Guide.pdf
+data/ranges.json
